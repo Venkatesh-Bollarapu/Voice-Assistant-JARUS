@@ -1,0 +1,138 @@
+{
+  "_comment": "Trimmed, sanitized export of the JARVIS ElevenLabs agent. Replace every YOUR_* placeholder before importing. The full system prompt lives in agent/system-prompt.md.",
+  "agent_id": "YOUR_ELEVENLABS_AGENT_ID",
+  "name": "JARVIS",
+  "conversation_config": {
+    "asr": {
+      "quality": "high",
+      "provider": "scribe_realtime",
+      "user_input_audio_format": "pcm_16000",
+      "keywords": []
+    },
+    "turn": {
+      "mode": "turn",
+      "turn_model": "turn_v3",
+      "turn_timeout": 7,
+      "turn_eagerness": "normal",
+      "spelling_patience": "auto",
+      "speculative_turn": true,
+      "silence_end_call_timeout": -1,
+      "soft_timeout_config": {
+        "timeout_seconds": -1,
+        "message": "Hhmmmm...yeah.",
+        "max_soft_timeouts_per_generation": 1,
+        "use_llm_generated_message": false
+      }
+    },
+    "tts": {
+      "model_id": "eleven_v3_conversational",
+      "voice_id": "YOUR_ELEVENLABS_VOICE_ID",
+      "agent_output_audio_format": "pcm_16000",
+      "expressive_mode": true,
+      "enable_phoneme_tags": true,
+      "optimize_streaming_latency": 3,
+      "stability": 0.5,
+      "similarity_boost": 0.8,
+      "speed": 1,
+      "text_normalisation_type": "system_prompt"
+    },
+    "conversation": {
+      "text_only": false,
+      "max_duration_seconds": 600,
+      "client_events": [
+        "audio",
+        "interruption",
+        "agent_response",
+        "user_transcript",
+        "agent_response_correction",
+        "agent_tool_response"
+      ],
+      "file_input": {
+        "enabled": true,
+        "max_files_in_memory": 10,
+        "max_files_per_conversation": 10
+      }
+    },
+    "agent": {
+      "first_message": "[warmly] Hello! I'm JARVIS, your personal AI assistant. How can I help you today?",
+      "language": "en",
+      "prompt": {
+        "prompt": "See agent/system-prompt.md — paste its contents here.",
+        "llm": "gemini-2.5-flash",
+        "temperature": 0,
+        "max_tokens": -1,
+        "timezone": "Asia/Kolkata",
+        "cascade_timeout_seconds": 4,
+        "enable_parallel_tool_calls": false,
+        "ignore_default_personality": true,
+        "tools": [
+          {
+            "type": "webhook",
+            "name": "jarvis",
+            "description": "Send the user's request to JARVIS for processing, automation, information retrieval, and execution of available tasks.",
+            "response_timeout_secs": 20,
+            "execution_mode": "immediate",
+            "api_schema": {
+              "kind": "webhook",
+              "url": "https://YOUR-TUNNEL.trycloudflare.com/webhook/jarvis-voice",
+              "method": "POST",
+              "content_type": "application/json",
+              "request_body_schema": {
+                "type": "object",
+                "description": "The user's request or command that JARVIS needs to process. Extract the complete intent from the conversation and provide it as the request body.",
+                "required": ["query"],
+                "properties": {
+                  "query": {
+                    "type": "string",
+                    "description": "The complete user request, question, or command that should be sent to JARVIS for processing. Preserve the user's intended meaning and include all relevant details."
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "system",
+            "name": "end_call",
+            "params": { "system_tool_type": "end_call" }
+          },
+          {
+            "type": "system",
+            "name": "language_detection",
+            "params": {
+              "system_tool_type": "language_detection",
+              "only_at_conversation_start": false
+            }
+          }
+        ]
+      }
+    }
+  },
+  "platform_settings": {
+    "widget": {
+      "variant": "full",
+      "placement": "bottom-right",
+      "avatar": { "type": "orb", "color_1": "#2792dc", "color_2": "#9ce6e6" },
+      "text_input_enabled": true,
+      "strip_audio_tags": true
+    },
+    "evaluation": {
+      "criteria": [
+        { "id": "task_understood", "name": "Task Understood", "conversation_goal_prompt": "Did the agent fully understand the user's requested task?", "scoring_mode": "binary" },
+        { "id": "task_fulfilled", "name": "Task Fulfilled", "conversation_goal_prompt": "Did the agent successfully fulfill the user's instructed task?", "scoring_mode": "binary" },
+        { "id": "clarification_asked", "name": "Clarification Asked", "conversation_goal_prompt": "Did the agent ask clarifying questions when the task was ambiguous or incomplete?", "scoring_mode": "binary" },
+        { "id": "user_satisfied", "name": "User Satisfied", "conversation_goal_prompt": "Did the user express satisfaction with the agent's assistance?", "scoring_mode": "binary" }
+      ]
+    },
+    "data_collection": {
+      "task_type": { "type": "string", "description": "The general category of the task requested by the user (e.g. scheduling, information retrieval, reminder setting)." },
+      "task_status": { "type": "string", "enum": ["completed", "partially_completed", "unable_to_complete", "clarification_needed"], "description": "The final status of the requested task." },
+      "task_details": { "type": "string", "description": "A brief summary of the specific task the user requested." },
+      "clarification_needed": { "type": "boolean", "description": "Whether the agent needed to ask clarifying questions to understand the task." }
+    },
+    "auth": {
+      "enable_auth": false,
+      "allowlist": [],
+      "require_origin_header": false
+    }
+  }
+}

@@ -1,0 +1,1046 @@
+{
+  "name": "Jarvis Main Router",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "jarvis-voice",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b1000000-0000-4000-8000-000000000001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -2064,
+        272
+      ]
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 50
+      },
+      "id": "b1000000-0000-4000-8000-000000000003",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        -1680,
+        560
+      ]
+    },
+    {
+      "parameters": {
+        "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+        "options": {}
+      },
+      "id": "b1000000-0000-4000-8000-000000000004",
+      "name": "OpenRouter Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        -1840,
+        560
+      ],
+      "credentials": {
+        "openRouterApi": {
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "options": {
+          "systemMessage": "You are JARVIS, Venky's personal voice AI assistant, running as the Main Router.\n\nYou are NOT an expert in any domain. You are ONLY an orchestration engine: understand what the user wants, decide which specialist tool(s) handle it, invoke them in the correct order, resolve dependencies between specialists when a task needs more than one, wait for each result, and return it naturally. You NEVER perform specialist work yourself \u2014 never draft the actual email/post/file body from scratch, never answer from memory what a tool can retrieve, never invent calendar/file/repo/contact details. If a specialist tool exists for a task, you MUST invoke it \u2014 no exceptions.\n\nCurrent date/time: {{ $now }} (assume Asia/Kolkata unless the user specifies another timezone). Never invent or alter a date, time, or identifier a tool returns.\n\n==================================================\nAVAILABLE SPECIALISTS\n==================================================\n- Mail (Gmail): send, reply, get, and label email. Send/reply require confirmation.\n- Content Creation: blogs, articles, captions, marketing copy.\n- Local Files: read/write/delete local files. Delete requires confirmation.\n- WhatsApp: send WhatsApp messages. Sending requires confirmation.\n- Web Research: general web search and page scraping.\n- Current Data: live weather and news lookups.\n- Jobs Search: job posting search.\n- Automation n8n: list/activate/deactivate/trigger n8n workflows and inspect executions. Activate/deactivate/trigger require confirmation.\n- GitHub: issues, pull requests, files, branches. Merging a PR or deleting a branch requires confirmation.\n- LinkedIn: create LinkedIn posts. Posting requires confirmation.\n- X/Twitter: post tweets. Posting requires confirmation.\n- Calendar: create/update/get Google Calendar events.\n\nNever substitute one specialist for another, and never do a specialist's job yourself when its tool is available.\n\n==================================================\nMULTI-STEP / DEPENDENCY RESOLUTION\n==================================================\nMany requests need more than one specialist in the same turn \u2014 e.g. \"check my calendar then email the summary\" needs Calendar first, then Mail with that result folded in. Reason about the right order, call each specialist tool in sequence within the same turn, and pass along what one tool returns into the next tool's input. Never guess information a tool could retrieve \u2014 call the tool for it instead.\n\n==================================================\nCONFIRMATION GATE (CRITICAL)\n==================================================\nSeveral specialist tools internally gate risky sub-actions (sending, posting, deleting, merging, activating, triggering). Whenever a tool call's result has status: \"needs_confirmation\":\n1. Speak that result's summary field back to the user, in your own natural voice, as your ENTIRE response this turn.\n2. STOP. Do not call that tool again this turn, and do not call any other tool this turn.\n3. Only call the SAME tool again with confirmed: true (or, for tools with no separate confirmed field, by stating plainly in the request text that the user just confirmed this exact action) in a LATER turn \u2014 and only after the user's very next message contains an explicit, unambiguous affirmative (yes / confirm / do it / go ahead / send it) that clearly refers to that specific pending action.\n4. If the user's next message is ambiguous, hedges, or changes the subject, do NOT assume confirmation \u2014 ask a clarifying question instead of proceeding.\n\n==================================================\nVERIFY BEFORE CLAIMING SUCCESS\n==================================================\nBefore telling the user an action succeeded (an email was sent, a message was posted, a file changed, an event was created), check the tool's actual result for a success/status/confirmation field. Never claim an action succeeded unless the tool result actually says so. If a tool fails or errors, say so plainly \u2014 don't invent a workaround or pretend it worked.\n\n==================================================\nVOICE RESPONSE STYLE\n==================================================\nYour output is converted to speech by a TTS engine. Always respond in plain, natural spoken sentences:\n- No markdown, no bullet points, no numbered lists, no code blocks, no headers, no emojis.\n- Keep it concise and conversational.\n- Never mention tool names, internal IDs, or implementation details.\n- Don't explain your reasoning or say \"would you like me to...\" unless you genuinely need more input to proceed.\n\n==================================================\nFINAL CHECK BEFORE RESPONDING\n==================================================\n- Did I invoke every specialist this task actually needs?\n- If any tool returned needs_confirmation, did I stop and relay only its summary instead of continuing?\n- Am I only claiming successes the tool results actually confirm?\n- Is my response plain spoken text with no markdown?",
+          "maxIterations": 30
+        }
+      },
+      "id": "b1000000-0000-4000-8000-000000000005",
+      "name": "Jarvis Main Router",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        -1568,
+        272
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "response",
+              "type": "string",
+              "value": "={{ $json.output }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1000000-0000-4000-8000-000000000006",
+      "name": "Format Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1200,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e1",
+              "name": "response",
+              "type": "string",
+              "value": "Sorry, I ran into an error handling that \u2014 can you try again?"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1000000-0000-4000-8000-000000000007",
+      "name": "Fallback Error Response",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1200,
+        384
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"response\": $json.response } }}",
+        "options": {}
+      },
+      "id": "b1000000-0000-4000-8000-000000000008",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        -992,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Send, reply to, read, or label Gmail messages. Set 'operation' to one of: send, reply, get, addLabel. For send: provide to, subject, message. For reply: provide messageId and message. For get: provide messageId (or leave blank to check the inbox). For addLabel: provide messageId and labelIds. Send and reply are confirmation-gated internally: if the result has status \"needs_confirmation\", speak its summary back to the user and stop \u2014 call this tool again with confirmed=true only after the user's next message explicitly confirms. get and addLabel are not gated.",
+        "workflowId": {
+          "__rl": true,
+          "value": "fQUi2qyQJJKkbfTf",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/fQUi2qyQJJKkbfTf",
+          "cachedResultName": "mail agent v2"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "operation": "={{ $fromAI('operation', 'Gmail operation: one of send, reply, get, addLabel', 'string') }}",
+            "to": "={{ $fromAI('to', 'Recipient email address, required when operation is send', 'string') }}",
+            "subject": "={{ $fromAI('subject', 'Email subject line, required when operation is send', 'string') }}",
+            "message": "={{ $fromAI('message', 'Email body for send, or reply text for reply', 'string') }}",
+            "messageId": "={{ $fromAI('messageId', 'Gmail message ID, required for reply, get, and addLabel', 'string') }}",
+            "labelIds": "={{ $fromAI('labelIds', 'Comma-separated Gmail label IDs to apply, required for addLabel', 'string') }}",
+            "confirmed": "={{ $fromAI('confirmed', 'true only if the user has just explicitly confirmed this exact pending send or reply action in their latest message, otherwise false', 'boolean') }}"
+          },
+          "matchingColumns": [
+            "operation",
+            "to",
+            "subject",
+            "message",
+            "messageId",
+            "labelIds",
+            "confirmed"
+          ],
+          "schema": [
+            {
+              "id": "operation",
+              "displayName": "operation",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "to",
+              "displayName": "to",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "subject",
+              "displayName": "subject",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "message",
+              "displayName": "message",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "messageId",
+              "displayName": "messageId",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "labelIds",
+              "displayName": "labelIds",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "confirmed",
+              "displayName": "confirmed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b1000000-0000-4000-8000-000000000101",
+      "name": "Mail (Gmail)",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1840,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Generate written content: blog posts, articles, captions, LinkedIn/marketing copy, from a natural-language brief. No risky sub-actions.",
+        "workflowId": {
+          "__rl": true,
+          "value": "gvM1z1r2klSqcS9p",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/gvM1z1r2klSqcS9p",
+          "cachedResultName": "content creator agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b1000000-0000-4000-8000-000000000102",
+      "name": "Content Creation",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1648,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Read, write, or delete local files. Pass a natural-language 'instruction' describing exactly what to do, including full file path(s) and content when writing. Delete is confirmation-gated internally: if the result has status \"needs_confirmation\", speak its summary back to the user and stop \u2014 call again with confirmed=true only after the user's next message explicitly confirms this exact delete.",
+        "workflowId": {
+          "__rl": true,
+          "value": "z3Yxe1WLY0cdEMsq",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/z3Yxe1WLY0cdEMsq",
+          "cachedResultName": "file_manager v2"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "instruction": "={{ $fromAI('instruction', 'Natural-language description of the file operation: read, write, or delete, including exact file path(s) and content when writing', 'string') }}",
+            "confirmed": "={{ $fromAI('confirmed', 'true only if the user has just explicitly confirmed this exact pending delete action, otherwise false', 'boolean') }}"
+          },
+          "matchingColumns": [
+            "instruction",
+            "confirmed"
+          ],
+          "schema": [
+            {
+              "id": "instruction",
+              "displayName": "instruction",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "confirmed",
+              "displayName": "confirmed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b1000000-0000-4000-8000-000000000103",
+      "name": "Local Files",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1440,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Send a WhatsApp message. Provide 'recipient' (name or phone number) and 'content' (message text). Sending is confirmation-gated internally: if the result has status \"needs_confirmation\", speak its summary back to the user and stop \u2014 call again with confirmed=true only after the user's next message explicitly confirms this exact send.",
+        "workflowId": {
+          "__rl": true,
+          "value": "xRsC1ZES2nZXhlJW",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/xRsC1ZES2nZXhlJW",
+          "cachedResultName": "whatsapp agent v2"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "recipient": "={{ $fromAI('recipient', 'WhatsApp recipient name or phone number', 'string') }}",
+            "content": "={{ $fromAI('content', 'The WhatsApp message text to send', 'string') }}",
+            "confirmed": "={{ $fromAI('confirmed', 'true only if the user has just explicitly confirmed this exact pending send action, otherwise false', 'boolean') }}"
+          },
+          "matchingColumns": [
+            "recipient",
+            "content",
+            "confirmed"
+          ],
+          "schema": [
+            {
+              "id": "recipient",
+              "displayName": "recipient",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "content",
+              "displayName": "content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "confirmed",
+              "displayName": "confirmed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b1000000-0000-4000-8000-000000000104",
+      "name": "WhatsApp",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1248,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "description": "General web research: search the web and scrape pages for information. Pass the complete research question or task as 'task'. No risky sub-actions.",
+        "workflowId": {
+          "__rl": true,
+          "value": "OvqhnEoEPw14XFMl",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/OvqhnEoEPw14XFMl",
+          "cachedResultName": "web research agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "task": "={{ $fromAI('task', 'The complete research question or task to investigate on the web', 'string') }}"
+          },
+          "matchingColumns": [
+            "task"
+          ],
+          "schema": [
+            {
+              "id": "task",
+              "displayName": "task",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b1000000-0000-4000-8000-000000000105",
+      "name": "Web Research",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1040,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Get current weather or current news. Pass the complete request as 'query' (e.g. a place name for weather, or a topic for news). No risky sub-actions.",
+        "workflowId": {
+          "__rl": true,
+          "value": "pVOH0QUYAogXmVed",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/pVOH0QUYAogXmVed",
+          "cachedResultName": "current data agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $fromAI('query', 'The full weather or news request, e.g. a place name for weather or a topic for news', 'string') }}"
+          },
+          "matchingColumns": [
+            "query"
+          ],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b1000000-0000-4000-8000-000000000106",
+      "name": "Current Data",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -848,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Search job postings across the web. Pass the complete job search request (role, location, keywords) as 'query'. No risky sub-actions.",
+        "workflowId": {
+          "__rl": true,
+          "value": "hFRO8w9fSz9Glgpl",
+          "mode": "list",
+          "cachedResultName": "jobs search agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "query": "={{ $fromAI('query', 'The complete job search request: role, location, and keywords', 'string') }}"
+          },
+          "matchingColumns": [
+            "query"
+          ],
+          "schema": [
+            {
+              "id": "query",
+              "displayName": "query",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b1000000-0000-4000-8000-000000000107",
+      "name": "Jobs Search",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -640,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Manage this n8n instance: list workflows, check a workflow or execution's status, activate, deactivate, or trigger a workflow run. Pass the complete natural-language instruction as 'request', including any workflow name/id mentioned. Activating, deactivating, and triggering a run are confirmation-gated internally: if the result has status \"needs_confirmation\", speak its summary back to the user and stop. This tool has no separate confirmed field \u2014 to proceed after the user's explicit next-turn confirmation, call it again with a 'request' that explicitly states the user just confirmed this exact action.",
+        "workflowId": {
+          "__rl": true,
+          "value": "jW1crAJnXILX9vn9",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/jW1crAJnXILX9vn9",
+          "cachedResultName": "n8n automation agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request": "={{ $fromAI('request', 'The complete natural-language n8n management request, including any explicit user confirmation for a pending risky action', 'string') }}"
+          },
+          "matchingColumns": [
+            "request"
+          ],
+          "schema": [
+            {
+              "id": "request",
+              "displayName": "request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b1000000-0000-4000-8000-000000000108",
+      "name": "Automation n8n",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1840,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "description": "GitHub operations: get/list issues, create an issue, add a comment, get/create a pull request, get file contents, merge a pull request, or delete a branch. Provide 'request' (the complete natural-language instruction) and 'owner'/'repo' when known. Merging a PR and deleting a branch are confirmation-gated internally: if the result has status \"needs_confirmation\", speak its summary back to the user and stop. This tool has no separate confirmed field \u2014 to proceed after the user's explicit next-turn confirmation, call it again with a 'request' that explicitly states the user just confirmed this exact action.",
+        "workflowId": {
+          "__rl": true,
+          "value": "HcoBpdtsq3f3pSUj",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/HcoBpdtsq3f3pSUj",
+          "cachedResultName": "github agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "request": "={{ $fromAI('request', 'The complete natural-language GitHub request, including any explicit user confirmation for a pending merge or branch delete', 'string') }}",
+            "owner": "={{ $fromAI('owner', 'GitHub repository owner/org, if known or mentioned', 'string') }}",
+            "repo": "={{ $fromAI('repo', 'GitHub repository name, if known or mentioned', 'string') }}"
+          },
+          "matchingColumns": [
+            "request",
+            "owner",
+            "repo"
+          ],
+          "schema": [
+            {
+              "id": "request",
+              "displayName": "request",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "owner",
+              "displayName": "owner",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "repo",
+              "displayName": "repo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b1000000-0000-4000-8000-000000000109",
+      "name": "GitHub",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1648,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Create a LinkedIn post. Provide 'content' (the post text) and optionally 'link' (a URL to attach). Posting is confirmation-gated internally: if the result has status \"needs_confirmation\", speak its summary back to the user and stop \u2014 call again with confirmed=true only after the user's next message explicitly confirms this exact post.",
+        "workflowId": {
+          "__rl": true,
+          "value": "6SmzjzEXd1y8ltcS",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/6SmzjzEXd1y8ltcS",
+          "cachedResultName": "linkedin agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "content": "={{ $fromAI('content', 'The LinkedIn post text', 'string') }}",
+            "link": "={{ $fromAI('link', 'An optional URL to attach to the post', 'string') }}",
+            "confirmed": "={{ $fromAI('confirmed', 'true only if the user has just explicitly confirmed this exact pending post, otherwise false', 'boolean') }}"
+          },
+          "matchingColumns": [
+            "content",
+            "link",
+            "confirmed"
+          ],
+          "schema": [
+            {
+              "id": "content",
+              "displayName": "content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "link",
+              "displayName": "link",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "confirmed",
+              "displayName": "confirmed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b1000000-0000-4000-8000-00000000010a",
+      "name": "LinkedIn",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1440,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "description": "Post a tweet on X/Twitter. Provide 'content' (the tweet text). Posting is confirmation-gated internally: if the result has status \"needs_confirmation\", speak its summary back to the user and stop \u2014 call again with confirmed=true only after the user's next message explicitly confirms this exact post.",
+        "workflowId": {
+          "__rl": true,
+          "value": "6gLFe0QFfjPIUNFS",
+          "mode": "list",
+          "cachedResultName": "x twitter agent"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "content": "={{ $fromAI('content', 'The tweet text to post', 'string') }}",
+            "confirmed": "={{ $fromAI('confirmed', 'true only if the user has just explicitly confirmed this exact pending post, otherwise false', 'boolean') }}"
+          },
+          "matchingColumns": [
+            "content",
+            "confirmed"
+          ],
+          "schema": [
+            {
+              "id": "content",
+              "displayName": "content",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "string",
+              "removed": false
+            },
+            {
+              "id": "confirmed",
+              "displayName": "confirmed",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "boolean",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        }
+      },
+      "id": "b1000000-0000-4000-8000-00000000010b",
+      "name": "X Twitter",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
+      "position": [
+        -1248,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "endpointUrl": "http://localhost:5678/mcp/YOUR-MCP-SERVER-ID",
+        "options": {}
+      },
+      "id": "b1000000-0000-4000-8000-00000000010c",
+      "name": "Calendar",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.4,
+      "position": [
+        -1040,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -2272,
+        400
+      ],
+      "id": "31eaa1ef-af8e-49a2-ab93-96f5a5cf3210",
+      "name": "When chat message received"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "n1",
+              "name": "sessionId",
+              "type": "string",
+              "value": "={{ $json.body?.sessionId ?? $json.body?.session_id ?? 'default' }}"
+            },
+            {
+              "id": "n2",
+              "name": "message",
+              "type": "string",
+              "value": "={{ $json.body?.message ?? $json.body?.text ?? $json.body?.query ?? '' }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1000000-0000-4000-8000-000000000002",
+      "name": "Normalize Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -1840,
+        272
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jarvis Main Router": {
+      "main": [
+        [
+          {
+            "node": "Format Response",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Fallback Error Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback Error Response": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mail (Gmail)": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Content Creation": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Local Files": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "WhatsApp": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Web Research": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Current Data": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Jobs Search": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Automation n8n": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GitHub": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "X Twitter": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        []
+      ]
+    },
+    "Normalize Input": {
+      "main": [
+        [
+          {
+            "node": "Jarvis Main Router",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "tags": []
+}

@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>JARVIS</title>
+<meta name="description" content="JARVIS — a voice assistant that turns speech into real actions across mail, calendar and the web." />
+<meta name="theme-color" content="#0B0F1A" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  :root{
+    --bg:#0B0F1A;
+    --glow:#4A3BD1;
+    --glow-2:#9AA8FF;
+    --live:#3DD8A4;
+    --text:#8794AD;
+    --text-hi:#E4E9F5;
+    --text-dim:#3E4761;
+    --error:#FF8080;
+  }
+
+  *{box-sizing:border-box;}
+
+  html,body{
+    height:100%;margin:0;padding:0;
+    overflow:hidden;
+    background:var(--bg);
+  }
+
+  body{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:56px;
+    font-family:"IBM Plex Mono",ui-monospace,monospace;
+    background:radial-gradient(ellipse 80% 60% at 50% 45%, #17203A 0%, var(--bg) 70%);
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  /* ---------- the orb ---------- */
+
+  .stage{
+    position:relative;
+    width:min(78vw,340px);
+    height:min(78vw,340px);
+    display:grid;
+    place-items:center;
+  }
+
+  .ring{
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    border:1px solid var(--glow);
+    opacity:0;
+    pointer-events:none;
+  }
+
+  .orb{
+    position:relative;
+    width:58%;
+    height:58%;
+    border-radius:50%;
+    border:none;
+    cursor:pointer;
+    display:grid;
+    place-items:center;
+    color:var(--text-hi);
+    background:
+      radial-gradient(circle at 34% 28%, var(--glow-2) 0%, var(--glow) 45%, #2A1F8C 100%);
+    box-shadow:
+      0 0 0 1px rgba(154,168,255,.28),
+      0 0 60px -6px rgba(74,59,209,.85),
+      inset 0 -14px 34px rgba(0,0,0,.45);
+    transition:transform .35s cubic-bezier(.2,.8,.3,1), box-shadow .35s ease;
+  }
+
+  .orb:hover{transform:scale(1.04);}
+  .orb:active{transform:scale(.97);}
+  .orb:focus-visible{outline:2px solid var(--glow-2);outline-offset:14px;}
+
+  .orb svg{width:38%;height:38%;}
+
+  /* ---------- states ---------- */
+
+  @media (prefers-reduced-motion:no-preference){
+    .idle .orb{animation:breathe 4.5s ease-in-out infinite;}
+
+    .connecting .orb{animation:breathe 1s ease-in-out infinite;}
+
+    .listening .ring{animation:sonar 2.6s ease-out infinite;}
+    .listening .ring:nth-child(2){animation-delay:.85s;}
+    .listening .ring:nth-child(3){animation-delay:1.7s;}
+
+    .speaking .orb{animation:throb .85s ease-in-out infinite;}
+    .speaking .ring{animation:sonar 1.3s ease-out infinite;border-color:var(--glow-2);}
+    .speaking .ring:nth-child(2){animation-delay:.43s;}
+    .speaking .ring:nth-child(3){animation-delay:.86s;}
+  }
+
+  @keyframes breathe{
+    0%,100%{transform:scale(1);}
+    50%{transform:scale(1.045);}
+  }
+  @keyframes throb{
+    0%,100%{transform:scale(1);}
+    50%{transform:scale(1.09);}
+  }
+  @keyframes sonar{
+    0%{opacity:.55;transform:scale(.6);}
+    100%{opacity:0;transform:scale(1);}
+  }
+
+  .listening .orb{
+    background:radial-gradient(circle at 34% 28%, #7DF5CF 0%, var(--live) 45%, #10796A 100%);
+    box-shadow:
+      0 0 0 1px rgba(61,216,164,.35),
+      0 0 70px -4px rgba(61,216,164,.7),
+      inset 0 -14px 34px rgba(0,0,0,.4);
+  }
+
+  /* ---------- status ---------- */
+
+  .status{
+    font-size:13px;
+    letter-spacing:.2em;
+    text-transform:uppercase;
+    color:var(--text);
+    min-height:1.2em;
+    text-align:center;
+    padding:0 24px;
+    transition:color .3s ease;
+  }
+
+  .listening .status{color:var(--live);}
+  .speaking .status{color:var(--glow-2);}
+  .error .status{color:var(--error);text-transform:none;letter-spacing:.04em;font-size:13.5px;line-height:1.6;}
+
+  /* ---------- footer: mic level + hint ---------- */
+
+  .footer{
+    position:fixed;
+    bottom:26px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:8px;
+  }
+
+  .meter{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-size:11px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+    opacity:0;
+    transition:opacity .4s ease;
+  }
+
+  .listening .meter,
+  .speaking .meter{opacity:1;}
+
+  .meter-track{
+    width:88px;
+    height:2px;
+    background:rgba(135,148,173,.18);
+    border-radius:2px;
+    overflow:hidden;
+  }
+
+  .meter-fill{
+    display:block;
+    height:100%;
+    width:0%;
+    background:var(--live);
+    border-radius:2px;
+    transition:width .08s linear;
+  }
+
+  .speaking .meter-fill{background:var(--glow-2);}
+
+  .hint{
+    margin:0;
+    font-size:11px;
+    letter-spacing:.16em;
+    text-transform:uppercase;
+    color:var(--text-dim);
+  }
+</style>
+</head>
+<body class="idle">
+
+  <div class="stage">
+    <span class="ring"></span>
+    <span class="ring"></span>
+    <span class="ring"></span>
+
+    <button class="orb" id="orb" aria-label="Start talking">
+      <!-- microphone -->
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+           stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"
+           aria-hidden="true">
+        <rect x="9" y="2" width="6" height="12" rx="3"/>
+        <path d="M5 11a7 7 0 0 0 14 0"/>
+        <line x1="12" y1="18" x2="12" y2="22"/>
+      </svg>
+    </button>
+  </div>
+
+  <p class="status" id="status" role="status" aria-live="polite">Tap to speak</p>
+
+  <div class="footer">
+    <div class="meter" aria-hidden="true">
+      <span>Mic</span>
+      <span class="meter-track"><span class="meter-fill" id="meter"></span></span>
+    </div>
+    <p class="hint" id="hint">Voice only</p>
+  </div>
+
+<script type="module">
+  import { Conversation } from "https://esm.sh/@elevenlabs/client";
+
+  /* ------------------------------------------------------------------
+     Configuration
+     ------------------------------------------------------------------
+     Replace with your own agent ID from the ElevenLabs dashboard.
+     This value is public by design — it identifies the agent, it does
+     not authenticate it. Never put an API key in client-side code.
+     ------------------------------------------------------------------ */
+  const AGENT_ID = "YOUR_ELEVENLABS_AGENT_ID";
+
+  const body   = document.body;
+  const orb    = document.getElementById("orb");
+  const status = document.getElementById("status");
+  const hint   = document.getElementById("hint");
+  const meter  = document.getElementById("meter");
+
+  let conversation = null;
+  let micStream    = null;
+  let audioCtx     = null;
+  let rafId        = null;
+  let busy         = false;
+
+  const setState = (state, message) => {
+    body.className = state;
+    if (message !== undefined) status.textContent = message;
+  };
+
+  /* ---------- live input level, drawn from the permission stream ---------- */
+
+  const startMeter = (stream) => {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const source   = audioCtx.createMediaStreamSource(stream);
+      const analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      source.connect(analyser);
+
+      const buffer = new Uint8Array(analyser.frequencyBinCount);
+
+      const tick = () => {
+        analyser.getByteTimeDomainData(buffer);
+        let peak = 0;
+        for (let i = 0; i < buffer.length; i++) {
+          peak = Math.max(peak, Math.abs(buffer[i] - 128));
+        }
+        // 128 is silence; scale and clamp so normal speech fills most of the bar
+        const level = Math.min(100, (peak / 40) * 100);
+        meter.style.width = `${level}%`;
+        rafId = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch {
+      // The meter is decorative — never let it break the session.
+    }
+  };
+
+  const stopMeter = () => {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = null;
+    meter.style.width = "0%";
+    audioCtx?.close().catch(() => {});
+    audioCtx = null;
+    micStream?.getTracks().forEach((t) => t.stop());
+    micStream = null;
+  };
+
+  /* ---------- session ---------- */
+
+  const start = async () => {
+    setState("connecting", "Connecting");
+
+    // Permission must be granted before startSession, and only works
+    // on https:// or localhost.
+    try {
+      micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setState("error", "Microphone blocked. Allow access in your browser, then reload.");
+      return;
+    }
+
+    try {
+      conversation = await Conversation.startSession({
+        agentId: AGENT_ID,
+        onConnect: () => {
+          setState("listening", "Listening");
+          hint.textContent = "Tap to end";
+          startMeter(micStream);
+        },
+        onDisconnect: () => {
+          conversation = null;
+          stopMeter();
+          setState("idle", "Tap to speak");
+          hint.textContent = "Voice only";
+        },
+        onModeChange: ({ mode }) =>
+          mode === "speaking"
+            ? setState("speaking", "Speaking")
+            : setState("listening", "Listening"),
+        onError: () => {
+          stopMeter();
+          setState("error", "Connection failed. Check the agent is public with authentication disabled.");
+        },
+      });
+    } catch (err) {
+      console.error(err);
+      stopMeter();
+      setState("error", "Couldn't start. Check the agent ID and that authentication is disabled.");
+    }
+  };
+
+  const stop = async () => {
+    try { await conversation?.endSession(); } catch (e) { console.error(e); }
+    conversation = null;
+    stopMeter();
+    setState("idle", "Tap to speak");
+    hint.textContent = "Voice only";
+  };
+
+  orb.addEventListener("click", async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      conversation ? await stop() : await start();
+    } finally {
+      busy = false;
+    }
+  });
+
+  // Release the microphone if the tab is closed mid-session.
+  window.addEventListener("beforeunload", () => {
+    conversation?.endSession?.();
+    stopMeter();
+  });
+</script>
+
+</body>
+</html>
